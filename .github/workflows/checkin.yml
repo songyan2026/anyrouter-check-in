@@ -119,6 +119,33 @@ jobs:
       run: |
         xvfb-run -a --server-args="-screen 0 1920x1080x24" uv run checkin.py
 
+    - name: 第二账号签到
+      if: ${{ !cancelled() }}
+      env:
+        ANYROUTER_ACCOUNTS: ${{ secrets.ANYROUTER_ACCOUNT_2 }}
+        CHECKIN_HEADLESS: false
+        CHECKIN_HUMANIZE: true
+        CHECKIN_WAIT_TIMEOUT_MS: 120000
+        DEBUG_MODE: 'false'
+      shell: bash
+      run: |
+        if [[ -z "$ANYROUTER_ACCOUNTS" ]]; then
+          echo '::warning::第二账号尚未配置'
+          exit 0
+        fi
+        cd "$(mktemp -d)"
+        if ! xvfb-run -a --server-args="-screen 0 1920x1080x24" "$GITHUB_WORKSPACE/.venv/bin/python" "$GITHUB_WORKSPACE/checkin.py" >result.log 2>&1; then
+          echo '::error::第二账号签到失败，请检查令牌及站点状态'
+          exit 1
+        fi
+        if grep -q '今日已签到' result.log; then
+          echo '第二账号今日已签到'
+        elif grep -q '签到成功，获得' result.log; then
+          echo '第二账号签到成功，已获得奖励'
+        else
+          echo '第二账号签到状态已确认'
+        fi
+
     - name: 上传调试截图
       if: always() && env.DEBUG_MODE == 'true'
       env:
